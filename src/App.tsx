@@ -15,6 +15,7 @@ import { Footer } from './components/Footer';
 import { CartDrawer } from './components/CartDrawer';
 import { ToastBanner } from './components/ToastBanner';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { AdminRoute } from './components/AdminRoute';
 import { HomePage } from './pages/HomePage';
 import { ShopPage } from './pages/ShopPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
@@ -24,6 +25,12 @@ import { AccountPage } from './pages/AccountPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
 import { OrdersPage } from './pages/OrdersPage';
+import { AdminLayout } from './pages/admin/AdminLayout';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminProductsPage } from './pages/admin/AdminProductsPage';
+import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
+import { AdminCustomersPage } from './pages/admin/AdminCustomersPage';
+import { AdminInventoryPage } from './pages/admin/AdminInventoryPage';
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -77,104 +84,136 @@ function NotFoundPage() {
   );
 }
 
-function AppRoutes() {
-  const location = useLocation();
-
+function StorefrontShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F4EC] text-[#1C1614]">
-      <ScrollToTop />
       <Navbar />
-      <main className="flex-1">
-        <AnimatePresence mode="wait">
-          <Routes location={location} key={location.pathname}>
-            <Route
-              path="/"
-              element={
-                <PageTransition>
-                  <HomePage />
-                </PageTransition>
-              }
-            />
-            <Route
-              path="/shop"
-              element={
-                <PageTransition>
-                  <ShopPage />
-                </PageTransition>
-              }
-            />
-            <Route
-              path="/product/:slug"
-              element={
-                <PageTransition>
-                  <ProductDetailPage />
-                </PageTransition>
-              }
-            />
-            <Route
-              path="/login"
-              element={
-                <PageTransition>
-                  <LoginPage />
-                </PageTransition>
-              }
-            />
-            <Route
-              path="/register"
-              element={
-                <PageTransition>
-                  <RegisterPage />
-                </PageTransition>
-              }
-            />
-            <Route
-              path="/account"
-              element={
-                <ProtectedRoute>
-                  <PageTransition>
-                    <AccountPage />
-                  </PageTransition>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/checkout"
-              element={
-                <ProtectedRoute>
-                  <PageTransition>
-                    <CheckoutPage />
-                  </PageTransition>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/order-confirmation/:orderId"
-              element={
-                <ProtectedRoute>
-                  <PageTransition>
-                    <OrderConfirmationPage />
-                  </PageTransition>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/orders"
-              element={
-                <ProtectedRoute>
-                  <PageTransition>
-                    <OrdersPage />
-                  </PageTransition>
-                </ProtectedRoute>
-              }
-            />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </AnimatePresence>
-      </main>
+      <main className="flex-1">{children}</main>
       <Footer />
       <CartDrawer />
       <ToastBanner />
     </div>
+  );
+}
+
+function AppRoutes() {
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
+  if (isAdminRoute) {
+    return (
+      <>
+        <ScrollToTop />
+        <Routes location={location}>
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminLayout />
+              </AdminRoute>
+            }
+          >
+            <Route index element={<AdminDashboardPage />} />
+            <Route path="products" element={<AdminProductsPage />} />
+            <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="customers" element={<AdminCustomersPage />} />
+            <Route path="inventory" element={<AdminInventoryPage />} />
+            <Route path="*" element={<AdminDashboardPage />} />
+          </Route>
+        </Routes>
+      </>
+    );
+  }
+
+  return (
+    <StorefrontShell>
+      <ScrollToTop />
+      <AnimatePresence mode="wait">
+        <Routes location={location} key={location.pathname}>
+          <Route
+            path="/"
+            element={
+              <PageTransition>
+                <HomePage />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/shop"
+            element={
+              <PageTransition>
+                <ShopPage />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/product/:slug"
+            element={
+              <PageTransition>
+                <ProductDetailPage />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              <PageTransition>
+                <LoginPage />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PageTransition>
+                <RegisterPage />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/account"
+            element={
+              <ProtectedRoute>
+                <PageTransition>
+                  <AccountPage />
+                </PageTransition>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/checkout"
+            element={
+              <ProtectedRoute>
+                <PageTransition>
+                  <CheckoutPage />
+                </PageTransition>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/order-confirmation/:orderId"
+            element={
+              <ProtectedRoute>
+                <PageTransition>
+                  <OrderConfirmationPage />
+                </PageTransition>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/orders"
+            element={
+              <ProtectedRoute>
+                <PageTransition>
+                  <OrdersPage />
+                </PageTransition>
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </AnimatePresence>
+    </StorefrontShell>
   );
 }
 

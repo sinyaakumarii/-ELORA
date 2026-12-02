@@ -19,12 +19,15 @@ interface AuthContextValue {
   user: User | null;
   session: Session | null;
   profile: Profile | null;
+  isAdmin: boolean;
+  adminLoading: boolean;
   loading: boolean;
   isConfigured: boolean;
   signIn: (email: string, password: string) => Promise<AuthResult>;
   signUp: (fullName: string, email: string, password: string) => Promise<AuthResult>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  refreshAdminStatus: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -33,6 +36,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [adminLoading, setAdminLoading] = useState<boolean>(isSupabaseConfigured);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
 
   const loadProfile = useCallback(async (userId: string) => {
@@ -50,15 +55,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const loadAdminStatus = useCallback(async (userId: string | null) => {
+    if (!supabase || !userId) {
+      setIsAdmin(false);
+      setAdminLoading(false);
+      return;
+    }
+
+    setAdminLoading(true);
+    const { data, error } = await supabase.rpc('is_admin');
+    if (!error && typeof data === 'boolean') {
+      setIsAdmin(data);
+    } else {
+      const { data: roleRow } = await supabase
+        .from('admin_roles')
+        .select('role')
+        .eq('user_id', userId)
+        .maybeSingle();
+      setIsAdmin(Boolean(roleRow));
+    }
+    setAdminLoading(false);
+  }, []);
+
   const refreshProfile = useCallback(async () => {
     if (user) {
       await loadProfile(user.id);
     }
   }, [user, loadProfile]);
 
+  const refreshAdminStatus = useCallback(async () => {
+    await loadAdminStatus(user?.id ?? null);
+  }, [user?.id, loadAdminStatus]);
+
   useEffect(() => {
     if (!supabase) {
       setLoading(false);
+      setAdminLoading(false);
       return;
     }
 
@@ -69,10 +101,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session);
       setUser(data.session?.user ?? null);
       if (data.session?.user) {
-        loadProfile(data.session.user.id).finally(() => {
+        Promise.all([
+          loadProfile(data.session.user.id),
+          loadAdminStatus(data.session.user.id),
+        ]).finally(() => {
           if (active) setLoading(false);
         });
       } else {
+        setIsAdmin(false);
+        setAdminLoading(false);
         setLoading(false);
       }
     });
@@ -83,8 +120,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(nextSession?.user ?? null);
       if (nextSession?.user) {
         loadProfile(nextSession.user.id);
+        loadAdminStatus(nextSession.user.id);
       } else {
         setProfile(null);
+        setIsAdmin(false);
+        setAdminLoading(false);
       }
     });
 
@@ -92,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, [loadProfile]);
+  }, [loadProfile, loadAdminStatus]);
 
   const signIn = useCallback(async (email: string, password: string): Promise<AuthResult> => {
     if (!supabase) {
@@ -106,10 +146,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: error.message };
     }
     if (data.user) {
-      await loadProfile(data.user.id);
+      await Promise.all([loadProfile(data.user.id), loadAdminStatus(data.user.id)]);
     }
     return { error: null };
-  }, [loadProfile]);
+  }, [loadProfile, loadAdminStatus]);
 
   const signUp = useCallback(
     async (fullName: string, email: string, password: string): Promise<AuthResult> => {
@@ -133,21 +173,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const requiresEmailConfirmation = !data.session;
       if (data.session && data.user) {
-        // Ensure profile exists even if trigger runs asynchronously
         await supabase
           .from('profiles')
           .upsert({ id: data.user.id, full_name: cleanName }, { onConflict: 'id' });
-        await loadProfile(data.user.id);
+        await Promise.all([loadProfile(data.user.id), loadAdminStatus(data.user.id)]);
       }
       return { error: null, requiresEmailConfirmation };
     },
-    [loadProfile]
+    [loadProfile, loadAdminStatus]
   );
 
   const signOut = useCallback(async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
     setProfile(null);
+    setIsAdmin(false);
+    setAdminLoading(false);
     setSession(null);
     setUser(null);
   }, []);
@@ -158,12 +199,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         session,
         profile,
+        isAdmin,
+        adminLoading,
         loading,
         isConfigured: isSupabaseConfigured,
         signIn,
         signUp,
         signOut,
         refreshProfile,
+        refreshAdminStatus,
       }}
     >
       {children}

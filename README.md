@@ -13,6 +13,7 @@
 - **Persistent Cart & Animated Drawer**: Authenticated shopping bags stored in Supabase `cart_items` with unique `(user_id, product_id)` enforcement, live quantity steppers, item removal, and automatic subtotal calculation.
 - **Atomic Transactional Checkout (`process_checkout` RPC)**: Executes in a single PostgreSQL transaction—verifies caller identity, locks inventory rows (`FOR UPDATE`), validates stock availability, calculates totals server-side from authoritative catalog prices, creates the order and line items, deducts stock, and clears the user's cart.
 - **Order Confirmation & History**: Displays official order numbers (`ELR-...`), delivery destination, Cash on Delivery payment method, and itemized receipts scoped strictly to the authenticated owner via RLS.
+- **Role-Protected Admin Dashboard (`/admin`)**: Luxury editorial control console protected by `admin_roles` and PostgreSQL Row Level Security, featuring live telemetry KPIs, interactive revenue/order charts, best-selling fragrance rankings, complete product CRUD (with safe archive-on-order-reference and Supabase Storage uploads), order fulfillment status updates with stock restoration, customer spend histories, and rapid inventory adjustments.
 
 ---
 
@@ -28,11 +29,12 @@
 
 Defined completely in [`database.sql`](./database.sql):
 
-1. `public.products` — 24 seeded fragrances (`id`, `slug`, `name`, `description`, `category`, `fragrance_family`, `top_notes`, `middle_notes`, `base_notes`, `bottle_size`, `price`, `stock`, `image_url`, `featured`, `created_at`).
+1. `public.products` — 24 seeded fragrances (`id`, `slug`, `name`, `description`, `category`, `fragrance_family`, `top_notes`, `middle_notes`, `base_notes`, `bottle_size`, `price`, `stock`, `image_url`, `featured`, `archived`, `created_at`).
 2. `public.profiles` — User profiles linked to `auth.users(id)` via `on_auth_user_created` trigger (`id`, `full_name`, `created_at`).
-3. `public.cart_items` — Persistent cart rows with `UNIQUE (user_id, product_id)` constraint (`id`, `user_id`, `product_id`, `quantity`, `created_at`).
-4. `public.orders` — Confirmed customer orders (`id`, `order_number`, `user_id`, `customer_name`, `address`, `city`, `total_amount`, `status`, `payment_method`, `created_at`).
-5. `public.order_items` — Snapshotted purchase line items (`id`, `order_id`, `product_id`, `product_name`, `quantity`, `unit_price`).
+3. `public.admin_roles` — Protected administrator assignments linked to `auth.users(id)` (`user_id`, `role`, `assigned_at`); client writes are blocked by RLS.
+4. `public.cart_items` — Persistent cart rows with `UNIQUE (user_id, product_id)` constraint (`id`, `user_id`, `product_id`, `quantity`, `created_at`).
+5. `public.orders` — Confirmed customer orders (`id`, `order_number`, `user_id`, `customer_name`, `address`, `city`, `total_amount`, `status`, `payment_method`, `created_at`).
+6. `public.order_items` — Snapshotted purchase line items (`id`, `order_id`, `product_id`, `product_name`, `quantity`, `unit_price`).
 
 ### CRUD Operations Implemented
 
@@ -108,3 +110,22 @@ Defined completely in [`database.sql`](./database.sql):
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
 4. Click **Deploy**. Update **Authentication → URL Configuration → Site URL** in Supabase to match your live Vercel domain so email confirmation links redirect cleanly.
+
+---
+
+## Admin Dashboard Setup (Existing Supabase Databases)
+
+If your Supabase database is already live with existing products, customers, and orders, apply the non-destructive migration instead of re-running `database.sql`:
+
+1. Open **Supabase Dashboard → SQL Editor**, paste the contents of [`admin_migration.sql`](./admin_migration.sql), and click **Run**.
+   - Preserves all existing tables, seed products, orders, and `process_checkout`.
+   - Creates `public.admin_roles`, `public.is_admin()`, admin RLS policies, the `product-images` storage bucket, and administrative RPC functions (`admin_get_dashboard_stats`, `admin_delete_or_archive_product`, `admin_update_order_status`, `admin_get_customers`).
+2. Register or locate your own user account under **Authentication → Users** and copy your **User UID**.
+3. Assign administrator privileges manually in the **SQL Editor** (replace the UUID with your User UID):
+   ```sql
+   INSERT INTO public.admin_roles (user_id, role)
+   VALUES ('YOUR-SUPABASE-USER-UUID', 'super_admin')
+   ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role;
+   ```
+4. Sign in to the website with that account. An **Admin Dashboard** card will appear on `/account`, and you can navigate directly to `/admin`.
+

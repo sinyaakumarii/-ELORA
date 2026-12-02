@@ -21,6 +21,7 @@ export interface Product {
   stock: number;
   image_url: string;
   featured: boolean;
+  archived: boolean;
   created_at: string;
 }
 
@@ -48,6 +49,13 @@ export interface OrderItem {
   unit_price: number;
 }
 
+export type OrderStatus =
+  | 'Confirmed'
+  | 'Preparing'
+  | 'Dispatched'
+  | 'Delivered'
+  | 'Cancelled';
+
 export interface Order {
   id: string;
   order_number: string;
@@ -56,7 +64,7 @@ export interface Order {
   address: string;
   city: string;
   total_amount: number;
-  status: 'Confirmed' | 'Preparing' | 'Dispatched' | 'Delivered' | 'Cancelled';
+  status: OrderStatus;
   payment_method: string;
   created_at: string;
   order_items?: OrderItem[];
@@ -70,3 +78,61 @@ export interface CheckoutResult {
   payment_method: string;
   created_at: string;
 }
+
+export interface AdminRecentOrder {
+  id: string;
+  order_number: string;
+  customer_name: string;
+  city: string;
+  total_amount: number;
+  status: OrderStatus;
+  created_at: string;
+  item_count: number;
+}
+
+export interface AdminSalesPoint {
+  day: string;
+  label: string;
+  orders_count: number;
+  revenue: number;
+}
+
+export interface AdminBestSeller {
+  product_id: string;
+  product_name: string;
+  units_sold: number;
+  revenue: number;
+  image_url: string | null;
+  category: ProductCategory | null;
+}
+
+export interface AdminDashboardStats {
+  total_products: number;
+  archived_products: number;
+  total_customers: number;
+  total_orders: number;
+  total_revenue: number;
+  pending_orders: number;
+  delivered_orders: number;
+  low_stock_products: number;
+  out_of_stock_products: number;
+  recent_orders: AdminRecentOrder[];
+  sales_series: AdminSalesPoint[];
+  best_selling_perfumes: AdminBestSeller[];
+}
+
+export interface AdminCustomerSummary {
+  id: string;
+  full_name: string;
+  created_at: string;
+  total_orders: number;
+  total_spending: number;
+  is_admin: boolean;
+}
+
+export interface DeleteArchiveResult {
+  action: 'deleted' | 'archived';
+  product_id: string;
+  reason: string;
+}
+

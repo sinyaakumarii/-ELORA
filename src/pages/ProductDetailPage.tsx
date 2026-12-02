@@ -40,6 +40,7 @@ export function ProductDetailPage() {
       .from('products')
       .select('*')
       .eq('slug', slug)
+      .eq('archived', false)
       .maybeSingle()
       .then(({ data }) => {
         if (!active) return;

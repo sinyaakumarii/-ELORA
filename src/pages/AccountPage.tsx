@@ -1,13 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, Package, ShoppingBag, User } from 'lucide-react';
+import { LogOut, Package, Shield, ShoppingBag, User } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { formatOrderDate } from '../lib/format';
 
 export function AccountPage() {
-  const { user, profile, signOut, refreshProfile } = useAuth();
+  const { user, profile, isAdmin, signOut, refreshProfile } = useAuth();
   const { totalItems, openDrawer } = useCart();
   const navigate = useNavigate();
 
@@ -149,6 +149,28 @@ export function AccountPage() {
 
           {/* Quick Actions */}
           <div className="lg:col-span-5 space-y-5">
+            {isAdmin && (
+              <Link
+                to="/admin"
+                className="block border border-[#C5A46D] bg-[#1C1614] text-[#F8F4EC] p-6 hover:bg-[#4A101D] transition-colors group"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] tracking-[0.2em] uppercase text-[#C5A46D]">
+                      Authorized Administrator
+                    </p>
+                    <h3 className="font-serif text-2xl text-[#F8F4EC]">
+                      Admin Dashboard
+                    </h3>
+                    <p className="text-sm text-[#F8F4EC]/75">
+                      Manage fragrances, inventory, customer orders, and house analytics.
+                    </p>
+                  </div>
+                  <Shield className="w-5 h-5 text-[#C5A46D] shrink-0" strokeWidth={1.5} />
+                </div>
+              </Link>
+            )}
+
             <Link
               to="/orders"
               className="block border border-[#1C1614]/10 bg-white/50 p-6 hover:border-[#4A101D] transition-colors group"

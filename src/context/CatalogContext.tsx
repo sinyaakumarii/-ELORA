@@ -38,6 +38,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     const { data, error: fetchError } = await supabase
       .from('products')
       .select('*')
+      .eq('archived', false)
       .order('created_at', { ascending: false });
 
     if (fetchError) {
