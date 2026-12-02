@@ -1,0 +1,6 @@
+{
+  "name": "ÉLORA — The Art of Fragrance",
+  "description": "Luxury perfume e-commerce house featuring haute parfumerie collections, olfactory storytelling, Supabase PostgreSQL persistence, and atomic checkout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
